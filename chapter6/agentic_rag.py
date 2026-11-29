@@ -44,7 +44,7 @@ def search_with_filter(query: str, chapter: int) -> str:
     return "\n\n".join(doc.page_content for doc in results)
 
 # Agentic RAG 에이전트 생성
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 memory = MemorySaver()
 
 SYSTEM_PROMPT = """당신은 기술 문서 기반 질의응답 에이전트입니다.

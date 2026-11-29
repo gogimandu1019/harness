@@ -41,7 +41,7 @@ class ChatService:
     def __init__(self, db_path: str = "service.db"):
         self.db_path = db_path
         self.tools = [get_current_time, calculate]
-        self.model = ChatAnthropic(model="claude-sonnet-4-5")
+        self.model = ChatAnthropic(model="claude-sonnet-5-5")
         self._memory_cm = None
         self.agent = None
 

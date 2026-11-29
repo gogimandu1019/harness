@@ -8,7 +8,7 @@ text = "안녕하세요, Claude의 토큰 수를 측정합니다!"
 
 # 메시지의 토큰 수 계산 (Anthropic 공식 count_tokens API)
 response = client.messages.count_tokens(
-    model="claude-sonnet-4-5",
+    model="claude-sonnet-5-5",
     messages=[{"role": "user", "content": text}]
 )
 

@@ -39,7 +39,7 @@ class State(TypedDict):
     messages: Annotated[list, add_messages]
 
 # 2. LLM 노드
-llm_with_tools = ChatAnthropic(model='claude-sonnet-4-5').bind_tools(
+llm_with_tools = ChatAnthropic(model='claude-sonnet-5-5').bind_tools(
     [get_weather, calculate]
 )
 

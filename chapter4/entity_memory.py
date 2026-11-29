@@ -15,26 +15,46 @@ class EntityMemory:
         새로운 정보만 추출하는데 인사말이나 감정 표현은 제외합니다.
         설명 없이 JSON 객체만 출력합니다."""
 
+    ENTITY_SCHEMA = {
+        "type": "object",
+        "properties": {
+            "entities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "facts": {"type": "array", "items": {"type": "string"}},
+                        "type": {"type": "string", "enum": ["person", "place", "event", "preference"]},
+                    },
+                    "required": ["name", "facts", "type"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["entities"],
+        "additionalProperties": False,
+    }
+
     def __init__(self):
         self.entities: dict[str, dict] = {}  # name -> {type, facts}
 
     def extract_and_store(self, user_msg: str, ai_msg: str):
         """대화에서 엔티티를 추출하고 저장한다."""
-        # Anthropic에는 response_format 같은 JSON 강제 옵션이 없으므로,
-        # assistant 메시지를 "{"로 미리 채워(prefill) JSON 출력을 유도한다.
+        # claude-sonnet-5-5는 assistant 메시지 미리 채우기(prefill)를 지원하지 않는다(400 오류).
+        # 대신 구조화 출력(output_config.format)으로 JSON 스키마에 맞는 출력을 보장한다.
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=self.EXTRACT_PROMPT,
             messages=[
                 {"role": "user", "content": f"User: {user_msg}\nAI: {ai_msg}"},
-                {"role": "assistant", "content": "{"}
-            ]
+            ],
+            output_config={"format": {"type": "json_schema", "schema": self.ENTITY_SCHEMA}},
         )
 
         try:
-            # prefill한 "{"를 응답 앞에 다시 붙여 완전한 JSON으로 만든다
-            data = json.loads("{" + response.content[0].text)
+            data = json.loads(next(b.text for b in response.content if b.type == "text"))
             for entity in data.get("entities", []):
                 name = entity["name"]
                 if name in self.entities:
@@ -85,13 +105,13 @@ def chat_with_entity_memory():
 
         # 4. Claude 호출
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=system_prompt,
             messages=messages
         )
 
-        assistant_msg = response.content[0].text
+        assistant_msg = next(b.text for b in response.content if b.type == "text")
         messages.append({"role": "assistant", "content": assistant_msg})
         print(f"\nAI: {assistant_msg}")
 

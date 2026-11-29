@@ -98,7 +98,7 @@ def run_agent(user_message):
     ]
 
     response = client.messages.create(
-        model='claude-sonnet-4-5',
+        model='claude-sonnet-5-5',
         max_tokens=1024,
         system=system_prompt,
         messages=messages,
@@ -133,7 +133,7 @@ def run_agent(user_message):
 
         # 6. 모든 메시지를 LLM에 보내서 응답을 받는다.
         response = client.messages.create(
-            model='claude-sonnet-4-5',
+            model='claude-sonnet-5-5',
             max_tokens=1024,
             system=system_prompt,
             messages=messages,

@@ -17,7 +17,7 @@ def get_weather(city: str) -> str:
 memory = MemorySaver()
 
 # 에이전트에 체크포인터 연결
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 agent = create_agent(llm, [get_weather], checkpointer=memory)
 
 # thread_id로 대화 구분

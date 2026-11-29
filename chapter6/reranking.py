@@ -17,7 +17,7 @@ RERANK_SCHEMA = {
     "required": ["relevant_indices"],
 }
 
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 structured_llm = llm.with_structured_output(RERANK_SCHEMA)
 
 

@@ -66,7 +66,7 @@ retriever = vector_store.as_retriever(
     search_kwargs={"k": 3}  # 상위 3개 검색
 )
  
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
  
 def naive_rag(question: str) -> str:
     """가장 기본적인 RAG 파이프라인"""

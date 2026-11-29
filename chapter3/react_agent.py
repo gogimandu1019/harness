@@ -82,7 +82,7 @@ def run_react_agent(user_message, max_iterations=5):
 
     for i in range(max_iterations):
         response = client.messages.create(
-            model='claude-sonnet-4-5',
+            model='claude-sonnet-5-5',
             max_tokens=1024,
             system=REACT_SYSTEM_PROMPT,
             messages=messages,
@@ -127,6 +127,6 @@ def run_react_agent(user_message, max_iterations=5):
     print('\n[경고] 최대 반복 횟수에 도달했습니다.')
     return '죄송합니다. 처리 중 문제가 발생했습니다.'
 
-# run_react_agent('서울 날씨 어때?')
+#run_react_agent('서울 날씨 어때?')
 
 run_react_agent('서울과 도쿄 기온 차이를 계산해줘')

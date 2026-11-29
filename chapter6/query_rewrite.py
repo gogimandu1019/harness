@@ -2,7 +2,7 @@ from langchain_anthropic import ChatAnthropic
 from dotenv import load_dotenv
 load_dotenv()
 
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
  
 def rewrite_query(original_query: str, chat_history: str = "") -> str:
     """검색에 최적화된 쿼리로 리라이팅합니다."""

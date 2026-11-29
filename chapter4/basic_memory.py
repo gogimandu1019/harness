@@ -26,13 +26,13 @@ def chat_with_memory():
                              if m["role"] == "system"), "")
         chat_msgs = [m for m in messages if m["role"] != "system"]
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=system_text,
             messages=chat_msgs
         )
 
-        assistant_msg = response.content[0].text
+        assistant_msg = next(b.text for b in response.content if b.type == "text")
         
         # 4. AI 응답 저장
         messages.append({"role": "assistant", "content": assistant_msg})

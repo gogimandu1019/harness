@@ -95,7 +95,7 @@ def run_react_json_agent(user_message: str, max_iterations: int = 5):
     for i in range(max_iterations):
         # Claude 모델을 호출합니다.
         response = client.messages.create(
-            model='claude-sonnet-4-5',
+            model='claude-sonnet-5-5',
             system=SYSTEM_PROMPT,
             max_tokens=1024,
             messages=messages,
@@ -143,6 +143,6 @@ def run_react_json_agent(user_message: str, max_iterations: int = 5):
     print('\n[경고] 최대 반복 횟수에 도달했습니다.')
 
 # 실행
-# run_react_json_agent('서울 날씨 어때?')
+#run_react_json_agent('서울 날씨 어때?')
 
 run_react_json_agent('서울과 도쿄 기온 차이를 계산해줘')

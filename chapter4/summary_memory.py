@@ -22,7 +22,7 @@ class SummaryMemory:
         if not msgs:
             return 0
         return client.messages.count_tokens(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             system=self.get_system(),
             messages=msgs,
         ).input_tokens
@@ -39,7 +39,7 @@ class SummaryMemory:
             to_sum = "\n".join(f"{m['role']}: {m['content']}" for m in self.messages[:mid])
 
             resp = client.messages.create(
-                model="claude-sonnet-4-5",
+                model="claude-sonnet-5-5",
                 max_tokens=1024,
                 system="개인정보/결정사항 위주 200단어 이내 요약 전문가",
                 messages=[
@@ -47,7 +47,7 @@ class SummaryMemory:
                      "content": f"기존 요약: {self.summary}\n추가 대화:\n{to_sum}"}
                 ]
             )
-            self.summary = resp.content[0].text
+            self.summary = next(b.text for b in resp.content if b.type == "text")
             self.messages = self.messages[mid:]
 
     def get_messages(self):
@@ -66,13 +66,13 @@ def chat_with_summary_memory():
         memory.add_message("user", user_input)
 
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=memory.get_system(),
             messages=memory.get_messages()
         )
 
-        assistant_msg = response.content[0].text
+        assistant_msg = next(b.text for b in response.content if b.type == "text")
         memory.add_message("assistant", assistant_msg)
         print(f"\nAI: {assistant_msg}")
 

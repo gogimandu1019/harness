@@ -56,7 +56,7 @@ class AgentHarness:
                              if m["role"] == "system"), "")
         chat_msgs = [m for m in messages if m["role"] != "system"]
         response = self.client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=system_text,
             messages=chat_msgs

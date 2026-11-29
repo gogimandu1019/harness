@@ -6,7 +6,7 @@ client = Anthropic()
 
 class HybridTokenMemory:
 
-    def __init__(self, threshold=4000, model="claude-sonnet-4-5"):
+    def __init__(self, threshold=4000, model="claude-sonnet-5-5"):
         self.threshold = threshold
         self.model = model
         self.messages = []      # Sliding Window: 최근 대화 원문
@@ -60,7 +60,7 @@ class HybridTokenMemory:
                 {"role": "user", "content": f"기존 요약: {self.summary}\n추가된 대화:\n{text_to_sum}\n\n위 내용을 합쳐서 하나의 간결한 요약으로 만들어주세요."}
             ]
         )
-        self.summary = response.content[0].text
+        self.summary = next(b.text for b in response.content if b.type == "text")
 
     def get_messages(self):
         """Claude에 전달할 최근 대화 메시지 리스트"""
@@ -84,13 +84,13 @@ def chat_with_hybrid_memory():
 
         # 3. Claude 호출
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=memory.get_system(),
             messages=memory.get_messages() # 슬라이딩 윈도우에 남아 있는 최근 대화 원문만 전달
         )
 
-        assistant_msg = response.content[0].text
+        assistant_msg = next(b.text for b in response.content if b.type == "text")
 
         # 4. AI 응답도 메모리에 저장 - 응답이 추가되면서 다시 임계값을 넘으면 자동으로 요약이 일어난다)
         memory.add_message("assistant", assistant_msg)

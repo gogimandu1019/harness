@@ -57,7 +57,7 @@ def run_agent(user_message):
     ]
     # 1. llm에 질문 + 툴 목록 전송
     response = client.messages.create(
-        model='claude-sonnet-4-5',
+        model='claude-sonnet-5-5',
         max_tokens=1024,
         system=system_prompt,
         messages=messages,
@@ -87,15 +87,15 @@ def run_agent(user_message):
         messages.append({'role': 'user', 'content': tool_results})
         # 5. LLM이 최종 답변 생성
         final = client.messages.create(
-            model='claude-sonnet-4-5',
+            model='claude-sonnet-5-5',
             max_tokens=1024,
             system=system_prompt,
             messages=messages,
             tools=tools,
         )
-        answer = final.content[0].text
+        answer = next(b.text for b in final.content if b.type == "text")
     else:
-        answer = response.content[0].text  
+        answer = next(b.text for b in response.content if b.type == "text")  
     print(f'에이전트: {answer}')
 
     return answer

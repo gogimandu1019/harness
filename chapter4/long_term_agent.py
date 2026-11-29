@@ -85,7 +85,7 @@ def run_agent(user_input: str, messages: list[dict]) -> str:
     max_iterations = 5
     for i in range(max_iterations):
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=SYSTEM_PROMPT,
             messages=messages,

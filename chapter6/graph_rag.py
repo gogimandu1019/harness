@@ -4,7 +4,7 @@ from langchain_anthropic import ChatAnthropic
 from dotenv import load_dotenv
 
 load_dotenv()
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 
 # 온톨로지: 추출할 엔티티와 관계의 타입을 미리 정의한다
 ONTOLOGY = {

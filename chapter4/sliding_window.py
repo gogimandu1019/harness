@@ -11,7 +11,7 @@ def count_tokens(messages: list[dict], system: str = SYSTEM_PROMPT) -> int:
     if not messages:
         return 0
     response = client.messages.count_tokens(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-5-5",
         system=system,
         messages=messages,
     )
@@ -64,13 +64,13 @@ def chat_with_memory():
 
         # 4. 슬라이딩된 메시지로 API 호출
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=SYSTEM_PROMPT,
             messages=windowed_history
         )
 
-        assistant_msg = response.content[0].text
+        assistant_msg = next(b.text for b in response.content if b.type == "text")
 
         # 5. AI 응답 저장
         messages.append({"role": "assistant", "content": assistant_msg})

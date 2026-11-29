@@ -25,7 +25,7 @@ parser = PydanticOutputParser(pydantic_object=TaskPlan)
 print(parser.get_format_instructions())
  
 # LLM에게 요청
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 
 prompt = f"""다음 작업의 실행 계획을 세워주세요.
 작업: 블로그 포스트 작성하기

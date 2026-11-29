@@ -68,7 +68,7 @@ def run_agent(user_message):
 
     # 1. LLM에게 질문 + Tool 목록 전송
     response = client.messages.create(
-        model='claude-sonnet-4-5',
+        model='claude-sonnet-5-5',
         max_tokens=1024,
         system=system_prompt,
         messages=messages,
@@ -104,15 +104,15 @@ def run_agent(user_message):
 
         # 5. LLM이 최종 답변 생성
         final = client.messages.create(
-            model='claude-sonnet-4-5',
+            model='claude-sonnet-5-5',
             max_tokens=1024,
             system=system_prompt,
             messages=messages,
         )
-        answer = final.content[0].text
+        answer = next(b.text for b in final.content if b.type == "text")
     else:
         # Tool 호출 없이 바로 답변한 경우
-        answer = response.content[0].text
+        answer = next(b.text for b in response.content if b.type == "text")
 
     print(f'에이전트: {answer}')
     return answer

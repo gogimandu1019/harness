@@ -32,15 +32,16 @@ tools = [
 ]
 
 response = client.messages.create(
-    model="claude-sonnet-4-5",
+    model="claude-sonnet-5-5",
     max_tokens=1024,
-    system="맛집 정보를 제공합니다.",
+    system="맛집 정보를 제공합니다. 답변은 반드시 restaurant_recommendations 도구를 호출해서 반환합니다.",
     messages=[
         {"role": "user", "content": "서울의 맛집 3곳 추천해줘"}
     ],
     tools=tools,
-    # tool_choice로 특정 도구를 강제하면 스키마에 맞는 출력을 보장한다
-    tool_choice={"type": "tool", "name": "restaurant_recommendations"}
+    # claude-sonnet-5-5는 특정 도구 강제(tool_choice "tool"/"any")를 지원하지 않는다(400 오류).
+    # 대신 "auto"로 두고, 시스템 프롬프트에서 이 도구를 쓰라고 지시한다.
+    tool_choice={"type": "auto"}
 )
 
 # tool_use 블록의 input이 곧 스키마에 맞는 구조화된 데이터
