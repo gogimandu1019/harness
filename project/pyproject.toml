@@ -1,0 +1,42 @@
+[project]
+name = "project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "gogimandu1019", email = "35169281+gogimandu1019@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.14.0",
+    "apscheduler>=3.11.3",
+    "chromadb>=1.5.9",
+    "feedparser>=6.0.14",
+    "finance-datareader>=0.9.202",
+    "kiwipiepy>=0.25.1",
+    "langchain>=1.5.2",
+    "langchain-anthropic>=1.7.13",
+    "langchain-chroma>=1.2.0",
+    "langchain-community>=0.4.2",
+    "langchain-core>=1.8.5",
+    "langchain-ollama>=1.2.0",
+    "langchain-openai>=1.8.5",
+    "langchain-text-splitters>=1.2.0",
+    "langchain-voyageai>=0.4.1",
+    "langgraph>=1.2.24",
+    "langgraph-checkpoint-sqlite>=3.1.3",
+    "mcp>=2.3.0",
+    "networkx>=3.7",
+    "openai>=3.60.0",
+    "python-dotenv>=1.2.4",
+    "rank-bm25>=0.2.2",
+    "requests>=2.34.2",
+    "voyageai>=0.6.0",
+]
+
+[project.scripts]
+project = "project:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
