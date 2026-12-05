@@ -101,5 +101,5 @@ def run_agent(user_message):
     return answer
 
 if __name__ == "__main__":
-    user_message = '안녕하세요'
+    user_message = '지금 서울 날씨'
     run_agent(user_message)

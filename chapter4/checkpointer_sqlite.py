@@ -1,4 +1,4 @@
-from langchain_anthropic import ChatAnthropic
+import langchain_anthropic
 from langchain_core.tools import tool
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langchain.agents import create_agent
@@ -16,7 +16,7 @@ def get_current_time() -> str:
 # 2) 체크포인터를 받아 ReAct 에이전트를 만드는 함수
 def build_agent(memory):
     """SQLite 체크포인터와 Tool을 연결한 ReAct 에이전트를 생성한다."""
-    model = ChatAnthropic(model="claude-sonnet-5-5")
+    model = langchain_anthropic.ChatAnthropic(model="claude-sonnet-5-5")
     tools = [get_current_time]
     return create_agent(model, tools, checkpointer=memory)
 
