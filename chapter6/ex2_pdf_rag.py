@@ -19,7 +19,15 @@ import hashlib
 import re
 from pathlib import Path
 
-from pypdf import PdfReader
+from importlib import import_module
+
+try:
+    PdfReader = import_module("pypdf").PdfReader
+except ModuleNotFoundError:
+    try:
+        PdfReader = import_module("PyPDF2").PdfReader
+    except ModuleNotFoundError as exc:
+        raise ImportError("PDF reading requires pypdf; install it with `pip install pypdf`.") from exc
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
@@ -43,11 +51,32 @@ def parse_pages(spec: str | None, total: int) -> range:
     return range(int(start) - 1, min(int(end or start), total))
 
 
+def join_wrapped_lines(text: str, min_body_len: int = 30) -> str:
+    """PDF 줄바꿈을 정리한다.
+
+    pypdf는 PDF의 시각적 줄바꿈을 그대로 '\n'으로 돌려준다. 이 PDF에서는
+      - 단어 경계에서 줄이 바뀌면 줄 끝에 공백이 남고  ('스프레드, ' + 'spread)라고')
+      - 단어 중간에서 바뀌면 공백이 없다            ('가산금' + '리 또는')
+    그대로 두면 LLM이 '가 산금리'처럼 단어를 띄어 쓰므로, 본문 줄은 다음 줄과 잇는다.
+    제목·쪽 번호처럼 짧은 줄은 문단 경계로 보고 줄바꿈을 유지한다.
+    """
+    lines = text.split("\n")
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        if i == len(lines) - 1:
+            break
+        if len(line.rstrip()) < min_body_len:
+            out.append("\n")   # 짧은 줄(제목, 문단 마지막 줄): 줄바꿈 유지
+        # 본문 줄: 끝에 공백이 있으면 그 공백으로, 없으면(단어 중간) 바로 이어 붙인다
+    return "".join(out)
+
+
 def load_pdf(path: Path, pages: range) -> list[Document]:
     reader = PdfReader(path)
     docs = []
     for i in pages:
-        text = reader.pages[i].extract_text() or ""
+        text = join_wrapped_lines(reader.pages[i].extract_text() or "")
         text = re.sub(r"[ \t]+", " ", text)          # 연속 공백 정리
         text = re.sub(r"\n{3,}", "\n\n", text).strip()
         if len(text) < 30:                            # 빈 페이지·이미지 전용 페이지 건너뜀
@@ -59,7 +88,8 @@ def load_pdf(path: Path, pages: range) -> list[Document]:
 
 def build_store(path: Path, pages: range, chunk_size: int) -> Chroma:
     digest = hashlib.md5(path.read_bytes()).hexdigest()[:10]
-    name = f"pdf_{digest}_p{pages.start + 1}-{pages.stop}_c{chunk_size}"
+    # v2: 줄바꿈 정리(join_wrapped_lines) 적용 후 텍스트. 버전이 바뀌면 새로 임베딩한다
+    name = f"pdf_v2_{digest}_p{pages.start + 1}-{pages.stop}_c{chunk_size}"
     store = Chroma(
         collection_name=name,
         embedding_function=get_embeddings(),
