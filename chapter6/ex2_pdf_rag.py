@@ -5,6 +5,7 @@
     여기서는 페이지 번호 메타데이터와 텍스트 정리를 직접 다루기 위해 pypdf를 바로 사용했다.
 
 사용 예:
+  python ex2_pdf_rag.py      # 인자 없이 실행하면 아래 DEFAULT_* 값(PDF·페이지·질문)을 사용
   python ex2_pdf_rag.py ~/Downloads/2023_경제금융용어\\ 700선-게시\\(저용량\\).pdf \\
       --pages 20-40 -q "가계부채비율이란?" -q "경기종합지수는 어떻게 구성되나요?"
 
@@ -40,6 +41,15 @@ from exercise_corpus import get_embeddings
 load_dotenv()
 
 PERSIST_DIR = "./chroma_pdf_db"
+
+# 인자 없이 실행했을 때(VS Code ▶ 버튼 등) 쓰는 기본값
+DEFAULT_PDF = Path.home() / "Downloads" / "2023_경제금융용어 700선-게시(저용량).pdf"
+DEFAULT_PAGES = "21-35"
+DEFAULT_QUESTIONS = [
+    "가산금리는 신용도에 따라 어떻게 달라지나요?",
+    "ICO와 IPO의 차이는 뭐야?",
+    "양적완화가 뭐야?",  # 21~35쪽 범위 밖 → "찾을 수 없음"이 나와야 정상
+]
 EMBED_BATCH = 12  # Voyage 무료 한도(10K TPM)를 넘지 않도록 작은 배치로 나눠 넣는다
 
 
@@ -138,13 +148,23 @@ def answer(store: Chroma, llm: ChatAnthropic, question: str, k: int = 4) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="PDF RAG")
-    parser.add_argument("pdf", type=Path)
+    parser.add_argument("pdf", type=Path, nargs="?", default=None,
+                        help=f"PDF 경로 (생략하면 {DEFAULT_PDF.name})")
     parser.add_argument("--pages", help="페이지 범위 (예: 20-40, 1부터 시작)")
     parser.add_argument("--chunk-size", type=int, default=512)
-    parser.add_argument("-q", "--question", action="append", required=True)
+    parser.add_argument("-q", "--question", action="append",
+                        help="질문 (여러 번 지정 가능, 생략하면 기본 질문 3개)")
     args = parser.parse_args()
 
-    total = len(PdfReader(args.pdf).pages)
+    if args.pdf is None:
+        args.pdf = DEFAULT_PDF
+        args.pages = args.pages or DEFAULT_PAGES
+        print(f"PDF 경로를 지정하지 않아 기본 PDF를 사용합니다: {DEFAULT_PDF}")
+    if not args.pdf.expanduser().exists():
+        parser.error(f"PDF 파일이 없습니다: {args.pdf}")
+    args.question = args.question or DEFAULT_QUESTIONS
+
+    total = len(PdfReader(args.pdf.expanduser()).pages)
     pages = parse_pages(args.pages, total)
     print(f"전체 {total}페이지 중 {pages.start + 1}~{pages.stop}페이지 사용")
 
