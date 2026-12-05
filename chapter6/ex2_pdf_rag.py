@@ -1,0 +1,129 @@
+"""연습문제 2. PDF 파일을 로드하는 RAG
+
+라이브러리: pypdf (순수 파이썬, 별도 시스템 의존성 없음)
+  - langchain_community의 PyPDFLoader도 내부적으로 pypdf를 쓴다.
+    여기서는 페이지 번호 메타데이터와 텍스트 정리를 직접 다루기 위해 pypdf를 바로 사용했다.
+
+사용 예:
+  python ex2_pdf_rag.py ~/Downloads/2023_경제금융용어\\ 700선-게시\\(저용량\\).pdf \\
+      --pages 20-40 -q "가계부채비율이란?" -q "경기종합지수는 어떻게 구성되나요?"
+
+동작:
+  1) PDF → 페이지별 Document (metadata: source, page)
+  2) 청킹 (RecursiveCharacterTextSplitter)
+  3) Chroma 저장 (파일 내용·페이지 범위·청크 크기가 같으면 기존 컬렉션 재사용)
+  4) 검색 → 페이지 번호를 붙여 근거와 함께 답변
+"""
+import argparse
+import hashlib
+import re
+from pathlib import Path
+
+from pypdf import PdfReader
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_chroma import Chroma
+from langchain_anthropic import ChatAnthropic
+from dotenv import load_dotenv
+
+# 레이트 리밋 재시도 + 쿼리 캐시가 들어 있는 임베딩 래퍼 (exercise_corpus.py)
+from exercise_corpus import get_embeddings
+
+load_dotenv()
+
+PERSIST_DIR = "./chroma_pdf_db"
+EMBED_BATCH = 12  # Voyage 무료 한도(10K TPM)를 넘지 않도록 작은 배치로 나눠 넣는다
+
+
+def parse_pages(spec: str | None, total: int) -> range:
+    """'20-40' → range(19, 40) (0-based). 없으면 전체."""
+    if not spec:
+        return range(total)
+    start, _, end = spec.partition("-")
+    return range(int(start) - 1, min(int(end or start), total))
+
+
+def load_pdf(path: Path, pages: range) -> list[Document]:
+    reader = PdfReader(path)
+    docs = []
+    for i in pages:
+        text = reader.pages[i].extract_text() or ""
+        text = re.sub(r"[ \t]+", " ", text)          # 연속 공백 정리
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+        if len(text) < 30:                            # 빈 페이지·이미지 전용 페이지 건너뜀
+            continue
+        docs.append(Document(page_content=text,
+                             metadata={"source": path.name, "page": i + 1}))
+    return docs
+
+
+def build_store(path: Path, pages: range, chunk_size: int) -> Chroma:
+    digest = hashlib.md5(path.read_bytes()).hexdigest()[:10]
+    name = f"pdf_{digest}_p{pages.start + 1}-{pages.stop}_c{chunk_size}"
+    store = Chroma(
+        collection_name=name,
+        embedding_function=get_embeddings(),
+        persist_directory=PERSIST_DIR,
+        collection_metadata={"hnsw:space": "cosine"},
+    )
+    if store._collection.count() > 0:
+        print(f"기존 컬렉션 재사용: {name} ({store._collection.count()}개 청크)")
+        return store
+
+    pages_docs = load_pdf(path, pages)
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_size // 8,
+        separators=["\n\n", "\n", ". ", " ", ""],
+    )
+    chunks = splitter.split_documents(pages_docs)
+    print(f"PDF {path.name}: {len(pages_docs)}페이지 → 청크 {len(chunks)}개, 임베딩 중...")
+
+    for start in range(0, len(chunks), EMBED_BATCH):
+        batch = chunks[start:start + EMBED_BATCH]
+        store.add_documents(batch, ids=[f"{name}-{start + j}" for j in range(len(batch))])
+        print(f"  {min(start + EMBED_BATCH, len(chunks))}/{len(chunks)}")
+    return store
+
+
+def answer(store: Chroma, llm: ChatAnthropic, question: str, k: int = 4) -> str:
+    results = store.similarity_search_with_relevance_scores(question, k=k)
+    print(f"\n질문: {question}")
+    for doc, score in results:
+        preview = doc.page_content.replace("\n", " ")[:70]
+        print(f"  - p.{doc.metadata['page']} [{score:.3f}] {preview}...")
+
+    context = "\n\n---\n\n".join(
+        f"[p.{doc.metadata['page']}]\n{doc.page_content}" for doc, _ in results
+    )
+    prompt = f"""다음은 PDF 문서에서 검색한 내용입니다. 각 조각 앞의 [p.N]은 페이지 번호입니다.
+이 내용만 근거로 질문에 답하고, 근거로 쓴 페이지를 (p.N) 형식으로 표시하세요.
+문서에 없으면 "문서에서 해당 정보를 찾을 수 없습니다"라고 답하세요.
+
+{context}
+
+질문: {question}"""
+    return llm.invoke(prompt).text
+
+
+def main():
+    parser = argparse.ArgumentParser(description="PDF RAG")
+    parser.add_argument("pdf", type=Path)
+    parser.add_argument("--pages", help="페이지 범위 (예: 20-40, 1부터 시작)")
+    parser.add_argument("--chunk-size", type=int, default=512)
+    parser.add_argument("-q", "--question", action="append", required=True)
+    args = parser.parse_args()
+
+    total = len(PdfReader(args.pdf).pages)
+    pages = parse_pages(args.pages, total)
+    print(f"전체 {total}페이지 중 {pages.start + 1}~{pages.stop}페이지 사용")
+
+    store = build_store(args.pdf.expanduser(), pages, args.chunk_size)
+    get_embeddings().embed_queries(args.question)  # 질문들을 한 번의 API 호출로 미리 임베딩
+    llm = ChatAnthropic(model="claude-sonnet-5-5")
+    for q in args.question:
+        print(f"답변:\n{answer(store, llm, q)}")
+
+
+if __name__ == "__main__":
+    main()

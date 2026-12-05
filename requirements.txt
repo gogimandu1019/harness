@@ -28,6 +28,8 @@ langchain-text-splitters
 langchain-community   # 내부적으로 langchain-classic 을 끌어옴
 rank_bm25
 kiwipiepy
+pypdf                 # 6장 연습문제 2: PDF 로딩
+ddgs                  # 6장 연습문제 3: 웹 검색 (DuckDuckGo, API 키 불필요)
 
 # ── 임베딩: VoyageAI ──
 langchain-voyageai

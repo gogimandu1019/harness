@@ -5,6 +5,8 @@
 
 __pycache__
 chroma_rag_db
+chroma_exercise_db
+chroma_pdf_db
 .venv/
 .DS_Store
 .DS_Store
